@@ -57,26 +57,30 @@ def extract_json(text: str) -> dict:
         raise
 
 
+def _unescape_json_str(fragment: str) -> str:
+    """Unescape a JSON string *value* (given without its surrounding quotes) into text, tolerating a
+    truncated tail — e.g. a dangling backslash left by a response cut off mid-escape."""
+    fragment = fragment.rstrip("\\")  # a lone trailing backslash would break json.loads
+    try:
+        return json.loads('"' + fragment + '"')
+    except json.JSONDecodeError:
+        return fragment.replace("\\n", "\n").replace('\\"', '"').replace("\\t", "\t")
+
+
 def salvage_body(raw: str) -> dict:
-    """Last resort when JSON won't parse: extract a readable ``body`` instead of dumping the raw
-    blob. Pulls the ``"body": "..."`` value out of the malformed text and unescapes it."""
+    """Last resort when JSON won't parse: recover a readable ``body`` instead of dumping the raw
+    blob. Handles both malformed-but-complete JSON and *truncated* responses — where the model was
+    cut off mid-string so there is no closing quote — by reading from ``"body": "`` to end-of-text."""
     text = raw.strip()
     fence = re.search(r"```(?:json)?\s*(.*?)```", text, re.DOTALL)
     if fence:
         text = fence.group(1).strip()
     match = re.search(r'"body"\s*:\s*"((?:[^"\\]|\\.)*)"', text, re.DOTALL)
     if match:
-        try:
-            body = json.loads('"' + match.group(1) + '"')
-        except json.JSONDecodeError:
-            body = (
-                match.group(1)
-                .replace("\\n", "\n")
-                .replace('\\"', '"')
-                .replace("\\t", "\t")
-            )
+        body = _unescape_json_str(match.group(1))
     else:
-        body = text
+        opener = re.search(r'"body"\s*:\s*"', text)  # truncated: no closing quote on the value
+        body = _unescape_json_str(text[opener.end() :]) if opener else text
     return {"body": body, "code_blocks": [], "checkpoints": [], "transition_out": "", "rationale": ""}
 
 

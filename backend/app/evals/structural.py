@@ -16,6 +16,13 @@ def _lower_set(values) -> set[str]:
     return {v.strip().lower() for v in values if isinstance(v, str) and v.strip()}
 
 
+def _looks_like_json_blob(body: str) -> bool:
+    """True if a segment body leaked the raw model JSON envelope (parse failure or truncation)
+    instead of prose — e.g. it opens with a ```json fence or a ``{ ... "body": ...}`` object."""
+    head = body.lstrip()
+    return head.startswith("```json") or (head.startswith("{") and '"body"' in head)
+
+
 def run_structural(script: Script, brief: BriefIn, config: ValidationConfig) -> dict:
     checks: dict[str, dict] = {}
 
@@ -75,6 +82,26 @@ def run_structural(script: Script, brief: BriefIn, config: ValidationConfig) -> 
                 violations.append({"segment": seg.title, "concept": concept})
         introduced_so_far.update(_lower_set(seg.concepts_introduced))
     checks["ordering"] = {"pass": not violations, "violations": violations}
+
+    # A green report must not certify segments whose body is empty or a leaked/truncated JSON blob
+    # (structural checks alone can pass while the deliverable prose is broken).
+    body_offenders: list[dict] = []
+    for seg in script.segments:
+        body = seg.body or ""
+        if not body.strip():
+            body_offenders.append({"segment": seg.title, "reason": "empty"})
+        elif _looks_like_json_blob(body):
+            body_offenders.append({"segment": seg.title, "reason": "raw_json_blob"})
+        elif (
+            seg.role == "agenda"
+            and not (seg.transition_out or "").strip()
+            and not (seg.rationale or "").strip()
+        ):
+            # Fingerprint of a truncated/salvaged segment: the body was recovered but the trailing
+            # transition_out and rationale (the last JSON fields) never arrived, so the segment is
+            # incomplete even though its prose reads cleanly.
+            body_offenders.append({"segment": seg.title, "reason": "incomplete_truncated"})
+    checks["body_integrity"] = {"pass": not body_offenders, "offenders": body_offenders}
 
     all_pass = all(c.get("pass") for c in checks.values())
     return {"all_pass": all_pass, "checks": checks}

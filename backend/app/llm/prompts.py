@@ -56,6 +56,8 @@ def segment_prompt(
     prev_title: str | None,
     next_title: str | None,
     instruction: str | None = None,
+    *,
+    word_target: int | None = None,
 ) -> tuple[str, str]:
     system = (
         "You are a strong instructor writing the running script for one segment of a live class. "
@@ -71,11 +73,12 @@ def segment_prompt(
     instruction_line = (
         f"\nInstructor's revision instruction (apply it): {instruction}\n" if instruction else ""
     )
+    words = word_target or planned.word_budget
     user = (
         f"Class topic: {brief.topic}\n"
         f"Segment title: {planned.title}\n"
         f"Segment kind: {planned.kind} (content=explanation, code=live coding, mixed=both)\n"
-        f"Time budget: {planned.allocated_min} min (~{planned.word_budget} spoken words)\n"
+        f"Time budget: {planned.allocated_min} min (~{words} spoken words)\n"
         f"Concepts to INTRODUCE here: {introduce}\n"
         f"Assume ALREADY KNOWN (callback allowed, never re-teach): {assumed}\n"
         f"Previous segment: {prev_title or '(start of class)'}\n"
@@ -93,7 +96,9 @@ def segment_prompt(
     return system, user
 
 
-def refine_prompt(brief: BriefIn, planned: PlannedSegment, draft_json: str) -> tuple[str, str]:
+def refine_prompt(
+    brief: BriefIn, planned: PlannedSegment, draft_json: str, *, word_target: int | None = None
+) -> tuple[str, str]:
     system = (
         "You are a meticulous teaching editor. Improve the given segment draft so it reads as if a "
         "capable human instructor wrote it. Judge it on: coverage of the intended concepts, "
@@ -105,7 +110,7 @@ def refine_prompt(brief: BriefIn, planned: PlannedSegment, draft_json: str) -> t
     )
     user = (
         f"Segment title: {planned.title} | kind: {planned.kind} | "
-        f"budget: {planned.allocated_min} min (~{planned.word_budget} words)\n"
+        f"budget: {planned.allocated_min} min (~{word_target or planned.word_budget} words)\n"
         f"Draft to improve:\n{draft_json}"
     )
     return system, user

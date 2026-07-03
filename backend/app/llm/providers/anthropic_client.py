@@ -17,6 +17,7 @@ class AnthropicClient:
         import anthropic
 
         self._client = anthropic.Anthropic(api_key=api_key)
+        self.last_stop_reason: str | None = None
 
     def complete(
         self,
@@ -34,6 +35,8 @@ class AnthropicClient:
             temperature=temperature,
             max_tokens=max_tokens,
         )
+        # Expose truncation so callers can retry more tersely (stop_reason == "max_tokens").
+        self.last_stop_reason = getattr(resp, "stop_reason", None)
         return "".join(
             block.text for block in resp.content if getattr(block, "type", None) == "text"
         )
