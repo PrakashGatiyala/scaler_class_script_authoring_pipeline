@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { Segment } from "../../api/types";
+import { Markdown } from "../Markdown";
 
 const REASONS = [
   "",
@@ -162,7 +163,7 @@ export function SegmentCard({
           </div>
         </div>
       ) : (
-        <div className="body-text">{segment.body}</div>
+        <Markdown>{segment.body}</Markdown>
       )}
 
       {segment.code_blocks.map((cb, i) => (
@@ -196,7 +197,7 @@ export function SegmentCard({
           style={{ marginTop: 10, background: "var(--panel-2)" }}
         >
           <h3>Regenerated candidate (preview)</h3>
-          <div className="body-text">{candidate.body}</div>
+          <Markdown>{candidate.body}</Markdown>
           <div className="btn-row" style={{ marginTop: 8 }}>
             <button
               className="success small"

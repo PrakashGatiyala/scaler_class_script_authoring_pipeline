@@ -206,16 +206,27 @@ Exit code is non-zero if any draft is **no-go** (CI-friendly). The gate is
 
 ## Sample outputs
 
-Generate real sample scripts for the dataset briefs (including a beginner/advanced pair that differs
-only in the audience split) plus an eval report, written to `samples/`:
+Pre-generated sample scripts live in [`samples/`](samples/): three distinct briefs, including a
+**beginner/advanced pair** that differs _only_ in the audience split — see
+[`samples/SUMMARY.md`](samples/SUMMARY.md) for the structural results and the measured
+level-adaptivity delta (advanced reads denser, assumes more, and has deeper code on every axis).
+Each brief has a readable `.md` and the raw `.script.json`.
+
+Regenerate them two ways:
 
 ```bash
 cd backend && source .venv/bin/activate
+
+# A) Real pipeline via Claude (needs an API key). Writes scripts + a full eval report.
 python -m app.evals.samples
+
+# B) Offline, no credits: same pipeline (real planner + structural check) but the prose is
+#    hand-authored, so it costs nothing and showcases target quality.
+python -m app.evals.authored_samples
 ```
 
-This writes `samples/<brief>.md` (readable), `samples/<brief>.script.json`, `samples/report.json`,
-and `samples/summary.md`. For higher quality, run it in the default (Sonnet + self-refine) mode.
+Option A writes `samples/report.json` + `samples/summary.md` with LLM-judge and pairwise scores;
+option B writes `samples/SUMMARY.md` with the structural + adaptivity results (the committed set).
 
 ---
 

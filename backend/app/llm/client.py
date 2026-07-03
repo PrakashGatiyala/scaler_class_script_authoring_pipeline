@@ -25,13 +25,15 @@ class LLMClient(Protocol):
 
 
 def _loads_lenient(text: str) -> dict:
-    """json.loads, retrying with strict=False so literal newlines/tabs in strings parse."""
+    """json.loads with fallbacks: strict=False (literal control chars) + trailing-comma repair."""
+    candidates = [text, re.sub(r",(\s*[}\]])", r"\1", text)]
     last: json.JSONDecodeError | None = None
-    for strict in (True, False):
-        try:
-            return json.loads(text, strict=strict)
-        except json.JSONDecodeError as exc:
-            last = exc
+    for candidate in candidates:
+        for strict in (True, False):
+            try:
+                return json.loads(candidate, strict=strict)
+            except json.JSONDecodeError as exc:
+                last = exc
     assert last is not None
     raise last
 
@@ -53,6 +55,29 @@ def extract_json(text: str) -> dict:
         if start != -1 and end != -1 and end > start:
             return _loads_lenient(text[start : end + 1])
         raise
+
+
+def salvage_body(raw: str) -> dict:
+    """Last resort when JSON won't parse: extract a readable ``body`` instead of dumping the raw
+    blob. Pulls the ``"body": "..."`` value out of the malformed text and unescapes it."""
+    text = raw.strip()
+    fence = re.search(r"```(?:json)?\s*(.*?)```", text, re.DOTALL)
+    if fence:
+        text = fence.group(1).strip()
+    match = re.search(r'"body"\s*:\s*"((?:[^"\\]|\\.)*)"', text, re.DOTALL)
+    if match:
+        try:
+            body = json.loads('"' + match.group(1) + '"')
+        except json.JSONDecodeError:
+            body = (
+                match.group(1)
+                .replace("\\n", "\n")
+                .replace('\\"', '"')
+                .replace("\\t", "\t")
+            )
+    else:
+        body = text
+    return {"body": body, "code_blocks": [], "checkpoints": [], "transition_out": "", "rationale": ""}
 
 
 def get_llm() -> LLMClient:

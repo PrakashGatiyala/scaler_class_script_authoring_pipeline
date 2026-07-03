@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 
-from app.llm.client import LLMClient, extract_json
+from app.llm.client import LLMClient, extract_json, salvage_body
 from app.llm.prompts import refine_prompt, segment_prompt
 from app.schemas.brief import BriefIn
 from app.schemas.script import Checkpoint, CodeBlock, PlannedSegment, Segment
@@ -88,13 +88,7 @@ def _generate_segment_json(
             return extract_json(last_raw)
         except Exception:
             continue
-    return {
-        "body": last_raw.strip()[:4000],
-        "code_blocks": [],
-        "checkpoints": [],
-        "transition_out": "",
-        "rationale": "",
-    }
+    return salvage_body(last_raw)
 
 
 def write_segment(
