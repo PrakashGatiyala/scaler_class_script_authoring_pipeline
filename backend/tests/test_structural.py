@@ -32,6 +32,9 @@ def _seg(order, role, kind, mins, agenda_id=None, introduced=None, assumed=None)
         kind=kind,
         allocated_min=mins,
         word_budget=mins * 100,
+        body=f"Prose body for segment {order}.",
+        transition_out="Onward to the next part." if role == "agenda" else "",
+        rationale="Chosen for this audience." if role == "agenda" else "",
         concepts_introduced=introduced or [],
         concepts_assumed=assumed or [],
     )
@@ -86,3 +89,30 @@ def test_ordering_violation_detected():
     script.segments[1].concepts_assumed = ["never-introduced"]
     report = run_structural(script, _brief(), CFG)
     assert report["checks"]["ordering"]["pass"] is False
+
+
+def test_raw_json_blob_body_fails_integrity():  # guards the leaked-JSON regression
+    script = _good_script()
+    script.segments[1].body = '{"body": "# Reading EXPLAIN Plans\\n\\nThink of a plan as directions'
+    report = run_structural(script, _brief(), CFG)
+    assert report["checks"]["body_integrity"]["pass"] is False
+    assert report["all_pass"] is False
+
+
+def test_empty_body_fails_integrity():
+    script = _good_script()
+    script.segments[2].body = "   "
+    report = run_structural(script, _brief(), CFG)
+    assert report["checks"]["body_integrity"]["pass"] is False
+
+
+def test_truncated_salvaged_agenda_segment_fails_integrity():  # guards the truncation regression
+    # A salvaged/truncated segment reads as clean prose but loses its trailing fields.
+    script = _good_script()
+    script.segments[1].transition_out = ""
+    script.segments[1].rationale = ""
+    report = run_structural(script, _brief(), CFG)
+    assert report["checks"]["body_integrity"]["pass"] is False
+    assert {"segment": "seg1", "reason": "incomplete_truncated"} in report["checks"][
+        "body_integrity"
+    ]["offenders"]

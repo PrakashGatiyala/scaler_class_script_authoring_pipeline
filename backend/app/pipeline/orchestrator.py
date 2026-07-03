@@ -153,7 +153,7 @@ def _generate_single_call(
             messages=[{"role": "user", "content": user}],
             model=model,
             temperature=temperature,
-            max_tokens=3500,
+            max_tokens=8000,  # whole script in one call — headroom so it doesn't truncate mid-JSON
         )
         data = extract_json(raw)
     except Exception:
