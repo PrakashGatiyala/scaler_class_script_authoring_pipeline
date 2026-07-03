@@ -1,0 +1,74 @@
+"""Provider-agnostic LLM client protocol and helpers.
+
+The pipeline depends only on :class:`LLMClient`, so the provider (Anthropic Claude by default) and
+the judge model (Feature 004) can be swapped or differ. Tests inject a fake client — no network.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import Protocol, runtime_checkable
+
+
+@runtime_checkable
+class LLMClient(Protocol):
+    def complete(
+        self,
+        *,
+        system: str,
+        messages: list[dict],
+        model: str,
+        temperature: float,
+        max_tokens: int = 4096,
+    ) -> str: ...
+
+
+def _loads_lenient(text: str) -> dict:
+    """json.loads, retrying with strict=False so literal newlines/tabs in strings parse."""
+    last: json.JSONDecodeError | None = None
+    for strict in (True, False):
+        try:
+            return json.loads(text, strict=strict)
+        except json.JSONDecodeError as exc:
+            last = exc
+    assert last is not None
+    raise last
+
+
+def extract_json(text: str) -> dict:
+    """Best-effort parse of a JSON object from an LLM response.
+
+    Handles bare JSON, ```json fenced blocks, leading/trailing prose, and (via strict=False)
+    unescaped control characters that models often leave inside code strings.
+    """
+    text = text.strip()
+    fence = re.search(r"```(?:json)?\s*(.*?)```", text, re.DOTALL)
+    if fence:
+        text = fence.group(1).strip()
+    try:
+        return _loads_lenient(text)
+    except json.JSONDecodeError:
+        start, end = text.find("{"), text.rfind("}")
+        if start != -1 and end != -1 and end > start:
+            return _loads_lenient(text[start : end + 1])
+        raise
+
+
+def get_llm() -> LLMClient:
+    """Construct the default client from settings.
+
+    When ``USE_FAKE_LLM`` is set (offline/dev), returns a canned stub so the whole app runs
+    end-to-end without Anthropic credits; otherwise returns the Anthropic client.
+    """
+    from app.config import get_settings
+
+    settings = get_settings()
+    if settings.use_fake_llm:
+        from app.llm.providers.stub_client import StubLLM
+
+        return StubLLM()
+
+    from app.llm.providers.anthropic_client import AnthropicClient
+
+    return AnthropicClient(api_key=settings.anthropic_api_key)

@@ -1,0 +1,17 @@
+{
+    "note": "Small human-labelled calibration set (developer-provided for the take-home, Decision Q15). human_overall is a 1-5 holistic score a human gave each brief's generated draft.",
+    "labels": [
+        {
+            "name": "indexing_beginner",
+            "human_overall": 4.2
+        },
+        {
+            "name": "indexing_advanced",
+            "human_overall": 4.0
+        },
+        {
+            "name": "python_decorators",
+            "human_overall": 3.8
+        }
+    ]
+}

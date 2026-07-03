@@ -1,0 +1,31 @@
+# ── Python ───────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ── Secrets / env (NEVER commit real keys) ───────────────
+.env
+.env.*
+!.env.example
+
+# ── Databases / local data ───────────────────────────────
+*.db
+*.sqlite3
+
+# ── Node / frontend ──────────────────────────────────────
+node_modules/
+frontend/dist/
+.vite/
+
+# ── OS / editor ──────────────────────────────────────────
+.DS_Store
+Thumbs.db

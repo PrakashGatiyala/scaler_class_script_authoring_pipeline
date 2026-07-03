@@ -1,0 +1,30 @@
+{
+    "topic": "Indexing in PostgreSQL",
+    "agenda": [
+        {
+            "id": "why",
+            "title": "Why indexes matter"
+        },
+        {
+            "id": "btree",
+            "title": "B-Tree indexes"
+        },
+        {
+            "id": "explain",
+            "title": "Reading EXPLAIN plans"
+        },
+        {
+            "id": "pitfalls",
+            "title": "Common indexing pitfalls"
+        }
+    ],
+    "beginner_pct": 20,
+    "advanced_pct": 80,
+    "duration_min": 90,
+    "content_pct": 60,
+    "code_pct": 40,
+    "prior_topics": [
+        "Basic SQL SELECT"
+    ],
+    "instructor_name": "Eval Harness"
+}

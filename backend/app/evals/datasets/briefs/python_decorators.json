@@ -1,0 +1,35 @@
+{
+    "topic": "Python Decorators",
+    "agenda": [
+        {
+            "id": "funcs",
+            "title": "Functions as first-class objects"
+        },
+        {
+            "id": "closures",
+            "title": "Closures"
+        },
+        {
+            "id": "deco",
+            "title": "Writing your first decorator"
+        },
+        {
+            "id": "args",
+            "title": "Decorators that take arguments"
+        },
+        {
+            "id": "stdlib",
+            "title": "functools.wraps and stdlib decorators"
+        }
+    ],
+    "beginner_pct": 50,
+    "advanced_pct": 50,
+    "duration_min": 60,
+    "content_pct": 50,
+    "code_pct": 50,
+    "prior_topics": [
+        "Python functions",
+        "Python scope"
+    ],
+    "instructor_name": "Eval Harness"
+}
